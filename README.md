@@ -201,13 +201,9 @@ Many CS2 servers don't answer `A2S_RULES` at all. That's normal.
 
 ## Contributing
 
-Issues and pull requests are welcome. Before opening a PR, please run:
-
-```sh
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
-```
+Contributions are welcome! Please read the [contributing guide](CONTRIBUTING.md) and the
+[code of conduct](CODE_OF_CONDUCT.md) before opening an issue or a pull request.
+Security issues should be reported privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
