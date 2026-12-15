@@ -137,7 +137,7 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
                 ui.label(RichText::new("No players.").weak());
             } else {
                 let mut sorted = players.clone();
-                sorted.sort_by(|a, b| b.score.cmp(&a.score));
+                sorted.sort_by_key(|p| std::cmp::Reverse(p.score));
                 let height = (sorted.len() as f32 * 20.0 + 24.0).min(ui.available_height() * 0.6);
                 ui.push_id("players", |ui| {
                     TableBuilder::new(ui)
