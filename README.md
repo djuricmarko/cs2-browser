@@ -21,6 +21,10 @@ Written in Rust. One executable. Nothing to install.
 
 </div>
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="CS2 Browser showing the server list with live ping" width="900">
+</p>
+
 ---
 
 Website-based server lists can't measure *your* ping: browsers cannot send the UDP
