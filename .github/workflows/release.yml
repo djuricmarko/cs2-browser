@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Built on the oldest supported Ubuntu so the binary runs on older glibc too.
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            bin: cs2-browser
+          - name: windows-x86_64
+            os: windows-latest
+            bin: cs2-browser.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked
+      - name: Package
+        shell: bash
+        run: |
+          mkdir dist
+          cp "target/release/${{ matrix.bin }}" dist/
+          cp README.md LICENSE dist/
+          cd dist
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a "../cs2-browser-${{ matrix.name }}.zip" .
+          else
+            tar czf "../cs2-browser-${{ matrix.name }}.tar.gz" .
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cs2-browser-${{ matrix.name }}
+          path: cs2-browser-${{ matrix.name }}.*
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: cs2-browser-*
+          generate_release_notes: true

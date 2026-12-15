@@ -1,0 +1,10 @@
+/target
+.idea/
+.vscode/
+*.swp
+
+# Local app data when running from the repo root
+config.toml
+favorites.json
+history.json
+*.tmp
