@@ -43,7 +43,7 @@ jobs:
           else
             tar czf "../cs2-browser-${{ matrix.name }}.tar.gz" .
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cs2-browser-${{ matrix.name }}
           path: cs2-browser-${{ matrix.name }}.*
