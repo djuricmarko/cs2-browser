@@ -92,6 +92,7 @@ pub struct BrowserApp {
 impl BrowserApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         ui::theme::apply(&cc.egui_ctx);
+        ui::fonts::install(&cc.egui_ctx);
         let storage = Storage::locate();
         let config = storage.load_config();
         let favorites = storage.load_favorites();

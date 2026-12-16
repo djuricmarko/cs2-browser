@@ -1,5 +1,6 @@
 pub mod details_panel;
 pub mod filters_panel;
+pub mod fonts;
 pub mod onboarding;
 pub mod server_table;
 pub mod settings;
@@ -14,16 +15,19 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
     egui::Panel::top("tabs")
         .show_separator_line(false)
         .show(ui, |ui| toolbar::tabs(app, ui));
-    egui::Panel::bottom("status")
+    let status = egui::Panel::bottom("status")
         .show_separator_line(false)
         .show(ui, |ui| status_bar(app, ui));
-    egui::Panel::bottom("buttons")
+    let buttons = egui::Panel::bottom("buttons")
         .show_separator_line(false)
         .show(ui, |ui| toolbar::buttons(app, ui));
+    // Keep toasts above the bottom bars so they never cover Refresh / Connect.
+    let mut toast_offset = status.response.rect.height() + buttons.response.rect.height() + 8.0;
     if app.show_filters {
-        egui::Panel::bottom("filters")
+        let filters = egui::Panel::bottom("filters")
             .show_separator_line(false)
             .show(ui, |ui| filters_panel::show(app, ui));
+        toast_offset += filters.response.rect.height();
     }
     if app.selected.is_some() {
         egui::Panel::right("details")
@@ -42,7 +46,7 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     settings::show(app, &ctx);
     password_prompt(app, &ctx);
-    toasts(app, &ctx);
+    toasts(app, &ctx, toast_offset);
 }
 
 fn status_bar(app: &BrowserApp, ui: &mut egui::Ui) {
@@ -98,14 +102,14 @@ fn password_prompt(app: &mut BrowserApp, ctx: &egui::Context) {
     }
 }
 
-fn toasts(app: &mut BrowserApp, ctx: &egui::Context) {
+fn toasts(app: &mut BrowserApp, ctx: &egui::Context, toast_offset: f32) {
     if app.toasts.is_empty() {
         return;
     }
     let mut connect = None;
     let mut dismiss = None;
     egui::Area::new(egui::Id::new("toasts"))
-        .anchor(Align2::RIGHT_BOTTOM, [-12.0, -36.0])
+        .anchor(Align2::RIGHT_BOTTOM, [-12.0, -toast_offset])
         .show(ctx, |ui| {
             for (i, t) in app.toasts.iter().enumerate() {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
