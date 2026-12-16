@@ -13,6 +13,13 @@ pub const TEXT: Color32 = Color32::from_rgb(0xD8, 0xDE, 0xD3);
 pub const TEXT_DIM: Color32 = Color32::from_rgb(0xA0, 0xAA, 0x95);
 pub const ACCENT: Color32 = Color32::from_rgb(0xC4, 0xB5, 0x50); // selected text, headings
 pub const SELECTION: Color32 = Color32::from_rgb(0x95, 0x88, 0x31);
+pub const HEADER_HOVER: Color32 = Color32::from_rgb(0x56, 0x63, 0x4C);
+/// Scrollbar track, darker than lists and panels so the bar stands out.
+const SCROLL_TRACK: Color32 = Color32::from_rgb(0x2E, 0x34, 0x29);
+/// Scrollbar handle: at rest, hovered, dragged. Light enough to read against any track.
+const SCROLL_HANDLE: Color32 = Color32::from_rgb(0x80, 0x8A, 0x75);
+const SCROLL_HANDLE_HOVER: Color32 = Color32::from_rgb(0x9A, 0xA3, 0x8E);
+const SCROLL_HANDLE_DRAG: Color32 = Color32::from_rgb(0xB4, 0xBB, 0xA8);
 
 pub fn apply(ctx: &egui::Context) {
     let mut v = Visuals::dark();
@@ -100,9 +107,20 @@ pub fn apply(ctx: &egui::Context) {
         style.spacing.menu_margin = Margin::same(4);
         style.spacing.interact_size.y = 20.0;
         style.spacing.scroll.bar_width = 12.0;
+        style.spacing.scroll.handle_min_length = 24.0;
         style.spacing.scroll.floating = false;
         style.spacing.scroll.foreground_color = false;
     });
+}
+
+/// High-contrast scrollbars for scroll areas inside `visuals`' Ui: a dark track and a light
+/// handle. Scoped rather than global because egui also fills checkboxes with `bg_fill`,
+/// and text fields with `extreme_bg_color`.
+pub fn scrollbars(v: &mut Visuals) {
+    v.extreme_bg_color = SCROLL_TRACK;
+    v.widgets.inactive.bg_fill = SCROLL_HANDLE;
+    v.widgets.hovered.bg_fill = SCROLL_HANDLE_HOVER;
+    v.widgets.active.bg_fill = SCROLL_HANDLE_DRAG;
 }
 
 /// Sunken frame (dark fill, dark top-left / light bottom-right look) used for lists.

@@ -1,6 +1,7 @@
 pub mod details_panel;
 pub mod filters_panel;
 pub mod fonts;
+pub mod icons;
 pub mod onboarding;
 pub mod server_table;
 pub mod settings;
@@ -12,9 +13,6 @@ use egui::{Align2, Color32, RichText};
 use crate::app::BrowserApp;
 
 pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
-    egui::Panel::top("tabs")
-        .show_separator_line(false)
-        .show(ui, |ui| toolbar::tabs(app, ui));
     let status = egui::Panel::bottom("status")
         .show_separator_line(false)
         .show(ui, |ui| status_bar(app, ui));
@@ -37,6 +35,9 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
             .show(ui, |ui| details_panel::show(app, ui));
     }
     egui::CentralPanel::default().show(ui, |ui| {
+        // Tabs sit right on top of the list frame, like folder tabs.
+        ui.spacing_mut().item_spacing.y = 0.0;
+        toolbar::tabs(app, ui);
         theme::sunken().show(ui, |ui| {
             ui.set_min_size(ui.available_size());
             server_table::show(app, ui);
@@ -52,10 +53,18 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
 fn status_bar(app: &BrowserApp, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         let total = app.servers.len();
-        let mut text = format!("{total} servers total");
-        if let Some(t) = app.last_refresh {
-            text += &format!(" · list refreshed {} s ago", t.elapsed().as_secs());
-        }
+        let text = if app.fetching {
+            match app.progress {
+                Some((done, total)) => format!("Refreshing servers… {done} of {total}"),
+                None => "Refreshing server list…".to_owned(),
+            }
+        } else {
+            let mut text = format!("{total} servers total");
+            if let Some(t) = app.last_refresh {
+                text += &format!(" · list refreshed {} s ago", t.elapsed().as_secs());
+            }
+            text
+        };
         ui.label(RichText::new(text).small().color(theme::TEXT_DIM));
         if let Some(e) = &app.list_error {
             ui.separator();
