@@ -14,12 +14,19 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
 
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        ui.label(RichText::new(&s.name).heading().color(super::theme::ACCENT));
+        // Close button first so a long name can never push it out of the panel.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.small_button("✕").on_hover_text("Close").clicked() {
+            if ui.small_button("🗙").on_hover_text("Close").clicked() {
                 app.selected = None;
                 app.details = None;
             }
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                // Truncated names show the full text on hover.
+                ui.add(
+                    egui::Label::new(RichText::new(&s.name).heading().color(super::theme::ACCENT))
+                        .truncate(),
+                );
+            });
         });
     });
     if app.selected.is_none() {
