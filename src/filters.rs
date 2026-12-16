@@ -20,8 +20,10 @@ pub struct Filter {
     pub vac_only: bool,
     pub hide_password: bool,
     pub hide_unresponsive: bool,
-    /// Comma-separated tags that must all be present.
+    /// Comma-separated tags.
     pub tags: String,
+    /// `false`: every tag must be present. `true`: none of the tags may be present.
+    pub tags_exclude: bool,
 }
 
 impl Filter {
@@ -57,21 +59,21 @@ impl Filter {
                 _ => {} // still pending: keep until we know
             }
         }
-        let wanted = self
+        let has_tag = |tag: &str| {
+            s.tags
+                .split(',')
+                .any(|t| t.trim().eq_ignore_ascii_case(tag))
+        };
+        let mut wanted = self
             .tags
             .split(',')
             .map(str::trim)
             .filter(|t| !t.is_empty());
-        for tag in wanted {
-            if !s
-                .tags
-                .split(',')
-                .any(|t| t.trim().eq_ignore_ascii_case(tag))
-            {
-                return false;
-            }
+        if self.tags_exclude {
+            !wanted.any(has_tag)
+        } else {
+            wanted.all(has_tag)
         }
-        true
     }
 
     pub fn matches_text(&self, s: &ServerEntry) -> bool {
@@ -248,6 +250,22 @@ mod tests {
             ..Default::default()
         };
         assert!(!f.matches(&s));
+    }
+
+    #[test]
+    fn tag_exclude_filter() {
+        let mut s = srv(1, "x", 1, 0, Some(1));
+        s.tags = "competitive, secure".into();
+        let mut f = Filter {
+            tags: "deathmatch, SECURE".into(),
+            tags_exclude: true,
+            ..Default::default()
+        };
+        assert!(!f.matches(&s));
+        f.tags = "deathmatch, surf".into();
+        assert!(f.matches(&s));
+        f.tags = String::new();
+        assert!(f.matches(&s));
     }
 
     #[test]

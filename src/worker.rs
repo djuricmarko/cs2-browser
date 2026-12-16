@@ -57,6 +57,11 @@ pub enum Command {
     FetchList,
     /// Query these servers once (e.g. favorites that are not in the list).
     QueryInfo(Vec<Addr>),
+    /// Re-query servers already in the list, with progress ("Quick refresh").
+    /// Replaces a running refresh and can be stopped like one.
+    Requery(Vec<Addr>),
+    /// Cancel the running refresh (full or quick).
+    StopRefresh,
     /// Info + players + rules of one server.
     QueryDetails(Addr),
     /// Rows currently on screen; queried first and kept fresh by auto-refresh.
@@ -242,6 +247,14 @@ impl Worker {
                     false,
                 ));
             }
+            Command::Requery(addrs) => self.requery(addrs),
+            Command::StopRefresh => {
+                if let Some((token, _)) = self.full.take() {
+                    token.cancel();
+                }
+                // A cancelled batch sends nothing more: tell the UI it is over.
+                self.events.send(UiEvent::BatchDone);
+            }
             Command::QueryDetails(addr) => self.details(addr),
             Command::SetVisible(v) => self.visible = v,
             Command::UpdateWatchlist { favorites, watches } => {
@@ -289,6 +302,22 @@ impl Worker {
             events.send(UiEvent::ListLoaded(list));
             query_batch(order, opts, concurrency, t, events, true).await;
         });
+        self.full = Some((token, handle));
+    }
+
+    fn requery(&mut self, addrs: Vec<Addr>) {
+        if let Some((token, _)) = self.full.take() {
+            token.cancel();
+        }
+        let token = CancellationToken::new();
+        let handle = tokio::spawn(query_batch(
+            addrs,
+            self.settings.query_options(),
+            self.settings.concurrency,
+            token.clone(),
+            self.events.clone(),
+            true,
+        ));
         self.full = Some((token, handle));
     }
 

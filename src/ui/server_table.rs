@@ -1,6 +1,7 @@
-use egui::{Color32, RichText, Sense};
+use egui::{Align2, Color32, FontId, Response, RichText, Sense, Stroke, Ui, vec2};
 use egui_extras::{Column, TableBuilder};
 
+use super::{icons, theme};
 use crate::app::{BrowserApp, Tab};
 use crate::filters::SortColumn;
 use crate::model::{Addr, QueryStatus};
@@ -13,77 +14,90 @@ enum Action {
     CopyAddr(String),
 }
 
-const ROW_HEIGHT: f32 = 22.0;
-/// Emoji glyphs are drawn at ~80% size, so icon columns use a larger size to stay legible.
-const ICON_SIZE: f32 = 15.0;
+/// Dense rows like the VGUI list.
+const ROW_HEIGHT: f32 = 17.0;
+const HEADER_HEIGHT: f32 = 18.0;
+const TEXT_SIZE: f32 = 12.0;
+const SMALL_SIZE: f32 = 11.0;
+/// Left padding inside text cells (columns have no gap between them).
+const PAD: f32 = 4.0;
+const ICON_COL: f32 = 18.0;
+const FULL_COLOR: Color32 = Color32::from_rgb(0xD0, 0x80, 0x60);
+const SHIELD_FILL: Color32 = Color32::from_rgb(0x5E, 0x74, 0x4A);
 
-pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
-    if app.view.is_empty() {
-        empty_state(app, ui);
-        return;
-    }
-
+pub fn show(app: &mut BrowserApp, ui: &mut Ui) {
     let mut actions = Vec::new();
     let mut sort_click = None;
     let mut visible = Vec::new();
+    let sort = app.config.sort;
+    theme::scrollbars(ui.visuals_mut());
 
     // Scroll sideways instead of clipping columns when the window is narrow
     // (e.g. minimum size with the details panel open).
     egui::ScrollArea::horizontal()
         .id_salt("servers_hscroll")
-        .auto_shrink(false)
+        .auto_shrink([false, true])
         .show(ui, |ui| {
+            // Columns touch, like the VGUI list; cells add their own padding.
+            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            // Hide the column lines in the body; they still show while hovering a resize handle.
+            ui.visuals_mut().widgets.noninteractive.bg_stroke = Stroke::NONE;
+
             TableBuilder::new(ui)
-                .striped(true)
+                .striped(false)
                 .resizable(true)
                 .sense(Sense::click())
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
-                .column(Column::exact(22.0)) // ★
-                .column(Column::exact(22.0)) // 🔒
-                .column(Column::exact(34.0)) // VAC
+                .column(Column::exact(ICON_COL)) // favorite
+                .column(Column::exact(ICON_COL)) // password
+                .column(Column::exact(ICON_COL)) // VAC
                 .column(
                     Column::remainder()
                         .at_least(200.0)
                         .clip(true)
                         .resizable(false),
                 ) // name: always fills the leftover width
-                .column(Column::initial(90.0).at_least(70.0)) // players
-                .column(Column::initial(130.0).at_least(80.0).clip(true)) // map
-                .column(Column::initial(60.0).at_least(50.0)) // ping
-                .column(Column::initial(170.0).at_least(60.0).clip(true)) // tags
-                .header(22.0, |mut h| {
+                .column(Column::initial(84.0).at_least(60.0)) // players
+                .column(Column::initial(130.0).at_least(70.0).clip(true)) // map
+                .column(Column::initial(62.0).at_least(50.0)) // latency
+                .column(Column::initial(150.0).at_least(40.0).clip(true)) // tags
+                .header(HEADER_HEIGHT, |mut h| {
                     h.col(|ui| {
-                        ui.label("★");
+                        header_icon(ui, "Favorite", |p, c| {
+                            p.text(
+                                c,
+                                Align2::CENTER_CENTER,
+                                "★",
+                                FontId::proportional(11.0),
+                                theme::TEXT,
+                            );
+                        });
                     });
                     h.col(|ui| {
-                        ui.label(RichText::new("🔒").size(ICON_SIZE));
+                        header_icon(ui, "Password protected", |p, c| {
+                            icons::lock(p, c, theme::TEXT)
+                        });
                     });
                     h.col(|ui| {
-                        ui.label("VAC");
+                        header_icon(ui, "VAC secured", |p, c| {
+                            icons::shield(p, c, SHIELD_FILL, theme::TEXT)
+                        });
                     });
                     for (title, col) in [
                         ("Servers", SortColumn::Name),
                         ("Players", SortColumn::Players),
                         ("Map", SortColumn::Map),
-                        ("Ping", SortColumn::Ping),
+                        ("Latency", SortColumn::Ping),
                     ] {
                         h.col(|ui| {
-                            let sort = app.config.sort;
-                            let arrow = match (sort.column == col, sort.ascending) {
-                                (true, true) => " ⏶",
-                                (true, false) => " ⏷",
-                                _ => "",
-                            };
-                            // Raised, full-width column header like the classic VGUI list.
-                            let header = egui::Button::new(format!("{title}{arrow}"))
-                                .min_size(egui::vec2(ui.available_width(), 20.0));
-                            if ui.add(header).clicked() {
+                            let state = (sort.column == col).then_some(sort.ascending);
+                            if header_cell(ui, title, Some(state)).clicked() {
                                 sort_click = Some(col);
                             }
                         });
                     }
                     h.col(|ui| {
-                        ui.label("Tags");
+                        header_cell(ui, "Tags", None);
                     });
                 })
                 .body(|body| {
@@ -98,59 +112,76 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
                         row.col(|ui| {
                             if fav.is_some() {
                                 let star = if watching { "🔔" } else { "★" };
-                                ui.label(
-                                    RichText::new(star)
-                                        .size(ICON_SIZE)
-                                        .color(super::theme::ACCENT),
-                                );
+                                ui.centered_and_justified(|ui| {
+                                    ui.label(
+                                        RichText::new(star).size(TEXT_SIZE).color(theme::ACCENT),
+                                    );
+                                });
                             }
                         });
                         row.col(|ui| {
                             if s.password == Some(true) {
-                                ui.label(RichText::new("🔒").size(ICON_SIZE));
+                                let c = ui.max_rect().center();
+                                icons::lock(ui.painter(), c, theme::TEXT_DIM);
                             }
                         });
                         row.col(|ui| {
                             if s.vac {
-                                ui.label(RichText::new("VAC").small().weak());
+                                let c = ui.max_rect().center();
+                                icons::shield(ui.painter(), c, SHIELD_FILL, theme::TEXT_DIM);
                             }
                         });
                         row.col(|ui| {
-                            let mut name = RichText::new(&s.name);
+                            ui.add_space(PAD);
+                            let mut name = RichText::new(&s.name).size(TEXT_SIZE);
                             if s.status == QueryStatus::Failed {
                                 name = name.weak();
                             }
                             ui.add(egui::Label::new(name).truncate().selectable(false));
                         });
                         row.col(|ui| {
-                            let mut text = format!("{}/{}", s.humans(), s.max_players);
+                            ui.add_space(PAD);
+                            let mut text = format!("{} / {}", s.humans(), s.max_players);
                             if s.bots > 0 {
                                 text += &format!(" (+{})", s.bots);
                             }
-                            let mut rt = RichText::new(text);
+                            let mut rt = RichText::new(text).size(TEXT_SIZE);
                             if s.is_full() {
-                                rt = rt.color(Color32::from_rgb(0xD0, 0x80, 0x60));
+                                rt = rt.color(FULL_COLOR);
                             }
                             ui.label(rt);
                         });
                         row.col(|ui| {
-                            ui.add(egui::Label::new(&s.map).truncate().selectable(false));
+                            ui.add_space(PAD);
+                            ui.add(
+                                egui::Label::new(RichText::new(&s.map).size(TEXT_SIZE))
+                                    .truncate()
+                                    .selectable(false),
+                            );
                         });
-                        row.col(|ui| match (s.status, s.ping_ms) {
-                            (_, Some(p)) => {
-                                ui.label(RichText::new(p.to_string()).color(super::ping_color(p)));
-                            }
-                            (QueryStatus::Failed, None) => {
-                                ui.label(RichText::new("—").weak())
-                                    .on_hover_text("Server does not answer queries");
-                            }
-                            _ => {
-                                ui.label(RichText::new("…").weak());
+                        row.col(|ui| {
+                            ui.add_space(PAD);
+                            match (s.status, s.ping_ms) {
+                                (_, Some(p)) => {
+                                    ui.label(
+                                        RichText::new(p.to_string())
+                                            .size(TEXT_SIZE)
+                                            .color(super::ping_color(p)),
+                                    );
+                                }
+                                (QueryStatus::Failed, None) => {
+                                    ui.label(RichText::new("—").size(TEXT_SIZE).weak())
+                                        .on_hover_text("Server does not answer queries");
+                                }
+                                _ => {
+                                    ui.label(RichText::new("…").size(TEXT_SIZE).weak());
+                                }
                             }
                         });
                         row.col(|ui| {
+                            ui.add_space(PAD);
                             ui.add(
-                                egui::Label::new(RichText::new(&s.tags).small().weak())
+                                egui::Label::new(RichText::new(&s.tags).size(SMALL_SIZE).weak())
                                     .truncate()
                                     .selectable(false),
                             );
@@ -200,6 +231,10 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
         app.config.sort.click(col);
         app.config_changed();
     }
+    if app.view.is_empty() {
+        // Keep the header visible and explain the empty list below it.
+        empty_state(app, ui);
+    }
     for a in actions {
         match a {
             Action::Select(addr) => app.select(addr),
@@ -217,7 +252,59 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
     }
 }
 
-fn empty_state(app: &mut BrowserApp, ui: &mut egui::Ui) {
+/// Flat column header with a bevel edge, left-aligned title and an optional sort arrow.
+/// `sort`: `None` = not sortable, `Some(None)` = sortable, `Some(Some(asc))` = sorted by this.
+fn header_cell(ui: &mut Ui, title: &str, sort: Option<Option<bool>>) -> Response {
+    let sense = if sort.is_some() {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let (rect, resp) = ui.allocate_exact_size(ui.available_size(), sense);
+    header_background(ui, rect, sort.is_some() && resp.hovered());
+    let p = ui.painter();
+    p.text(
+        rect.left_center() + vec2(PAD, 0.0),
+        Align2::LEFT_CENTER,
+        title,
+        FontId::proportional(SMALL_SIZE),
+        theme::TEXT,
+    );
+    if let Some(Some(ascending)) = sort {
+        icons::sort_arrow(
+            p,
+            rect.right_center() - vec2(8.0, 0.0),
+            ascending,
+            theme::TEXT,
+        );
+    }
+    resp
+}
+
+fn header_icon(ui: &mut Ui, hint: &str, paint: impl FnOnce(&egui::Painter, egui::Pos2)) {
+    let (rect, resp) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
+    header_background(ui, rect, false);
+    paint(ui.painter(), rect.center());
+    resp.on_hover_text(hint);
+}
+
+fn header_background(ui: &Ui, rect: egui::Rect, hovered: bool) {
+    let p = ui.painter();
+    let fill = if hovered {
+        theme::HEADER_HOVER
+    } else {
+        theme::BG
+    };
+    p.rect_filled(rect, 0.0, fill);
+    let light = Stroke::new(1.0, theme::BEVEL_LIGHT);
+    let dark = Stroke::new(1.0, theme::BEVEL_DARK);
+    p.line_segment([rect.left_top(), rect.right_top()], light);
+    p.line_segment([rect.left_top(), rect.left_bottom()], light);
+    p.line_segment([rect.right_top(), rect.right_bottom()], dark);
+    p.line_segment([rect.left_bottom(), rect.right_bottom()], dark);
+}
+
+fn empty_state(app: &mut BrowserApp, ui: &mut Ui) {
     app.visible_rows.clear();
     ui.centered_and_justified(|ui| {
         let text = match app.tab {

@@ -379,6 +379,21 @@ impl BrowserApp {
         self.worker.send(Command::FetchList);
     }
 
+    /// Re-query the servers in the current view without fetching the list again.
+    pub fn quick_refresh(&mut self) {
+        let addrs: Vec<Addr> = self.view.iter().map(|&i| self.servers[i].addr).collect();
+        if addrs.is_empty() {
+            return;
+        }
+        self.fetching = true;
+        self.progress = None;
+        self.worker.send(Command::Requery(addrs));
+    }
+
+    pub fn stop_refresh(&mut self) {
+        self.worker.send(Command::StopRefresh);
+    }
+
     // ---------- config persistence ----------
 
     /// Filters and sort are saved shortly after the last change.

@@ -147,6 +147,7 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
                 sorted.sort_by_key(|p| std::cmp::Reverse(p.score));
                 let height = (sorted.len() as f32 * 20.0 + 24.0).min(ui.available_height() * 0.6);
                 ui.push_id("players", |ui| {
+                    super::theme::scrollbars(ui.visuals_mut());
                     TableBuilder::new(ui)
                         .striped(true)
                         .max_scroll_height(height)
@@ -195,29 +196,32 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
     };
     egui::CollapsingHeader::new(rules_title)
         .id_salt("rules")
-        .show(ui, |ui| match &details.rules {
-            None => {
-                ui.spinner();
-            }
-            Some(Ok(rules)) if !rules.is_empty() => {
-                egui::ScrollArea::vertical()
-                    .id_salt("rules_scroll")
-                    .max_height(240.0)
-                    .show(ui, |ui| {
-                        egui::Grid::new("rules_grid")
-                            .striped(true)
-                            .num_columns(2)
-                            .show(ui, |ui| {
-                                for r in rules {
-                                    ui.label(RichText::new(&r.name).monospace().small());
-                                    ui.label(RichText::new(&r.value).monospace().small());
-                                    ui.end_row();
-                                }
-                            });
-                    });
-            }
-            _ => {
-                ui.label(RichText::new("This server does not share its rules.").weak());
+        .show(ui, |ui| {
+            super::theme::scrollbars(ui.visuals_mut());
+            match &details.rules {
+                None => {
+                    ui.spinner();
+                }
+                Some(Ok(rules)) if !rules.is_empty() => {
+                    egui::ScrollArea::vertical()
+                        .id_salt("rules_scroll")
+                        .max_height(240.0)
+                        .show(ui, |ui| {
+                            egui::Grid::new("rules_grid")
+                                .striped(true)
+                                .num_columns(2)
+                                .show(ui, |ui| {
+                                    for r in rules {
+                                        ui.label(RichText::new(&r.name).monospace().small());
+                                        ui.label(RichText::new(&r.value).monospace().small());
+                                        ui.end_row();
+                                    }
+                                });
+                        });
+                }
+                _ => {
+                    ui.label(RichText::new("This server does not share its rules.").weak());
+                }
             }
         });
 }
