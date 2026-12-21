@@ -215,6 +215,10 @@ fn describe(f: &Filter) -> Vec<String> {
     if !f.map.trim().is_empty() {
         out.push(format!("map {}", f.map.trim()));
     }
+    if !f.game_modes.is_empty() {
+        let names: Vec<&str> = f.game_modes.iter().map(|m| m.label()).collect();
+        out.push(format!("mode {}", names.join("/")));
+    }
     if f.max_ping > 0 {
         out.push(format!("latency < {}", f.max_ping));
     }
@@ -248,8 +252,8 @@ fn describe(f: &Filter) -> Vec<String> {
 }
 
 /// Fixed-width label, right-aligned like the VGUI filter labels ("Map [____]").
-pub fn right_aligned_label(ui: &mut Ui, text: &str, width: f32) {
-    let (rect, _) =
+pub fn right_aligned_label(ui: &mut Ui, text: &str, width: f32) -> Response {
+    let (rect, response) =
         ui.allocate_exact_size(vec2(width, ui.spacing().interact_size.y), Sense::hover());
     ui.painter().text(
         rect.right_center(),
@@ -258,4 +262,5 @@ pub fn right_aligned_label(ui: &mut Ui, text: &str, width: f32) {
         egui::TextStyle::Body.resolve(ui.style()),
         theme::TEXT,
     );
+    response
 }

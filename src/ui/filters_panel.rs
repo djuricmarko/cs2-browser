@@ -5,6 +5,7 @@ use super::theme;
 use super::toolbar::right_aligned_label;
 use crate::app::{BrowserApp, Tab};
 use crate::filters::Filter;
+use crate::modes::GameMode;
 
 /// Latency choices offered in the combo box (0 = no limit).
 const LATENCIES: [u32; 7] = [0, 50, 100, 150, 250, 350, 600];
@@ -107,8 +108,11 @@ fn fields(ui: &mut egui::Ui, f: &mut Filter) {
                     });
                 ui.end_row();
 
-                ui.label("");
-                ui.label("");
+                right_aligned_label(ui, "Game mode", LABEL_WIDTH).on_hover_text(
+                    "Guessed from the map prefix, the server tags and the server name: \
+                     some servers may be missed or listed under several modes.",
+                );
+                game_mode_combo(ui, f);
                 right_aligned_label(ui, "Anti-cheat", LABEL_WIDTH);
                 egui::ComboBox::from_id_salt("anticheat")
                     .width(FIELD_WIDTH)
@@ -144,6 +148,45 @@ fn fields(ui: &mut egui::Ui, f: &mut Filter) {
     });
 }
 
+/// Multi-select combo: stays open while boxes are ticked.
+fn game_mode_combo(ui: &mut egui::Ui, f: &mut Filter) {
+    egui::ComboBox::from_id_salt("game_mode")
+        .width(FIELD_WIDTH)
+        .selected_text(modes_text(&f.game_modes))
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+        .show_ui(ui, |ui| {
+            if ui
+                .selectable_label(f.game_modes.is_empty(), "<All>")
+                .clicked()
+            {
+                f.game_modes.clear();
+            }
+            for mode in GameMode::ALL {
+                let mut on = f.game_modes.contains(&mode);
+                if ui.checkbox(&mut on, mode.label()).changed() {
+                    toggle_mode(&mut f.game_modes, mode, on);
+                }
+            }
+        });
+}
+
+/// Add or remove `mode`, keeping the list in `GameMode::ALL` order.
+fn toggle_mode(modes: &mut Vec<GameMode>, mode: GameMode, on: bool) {
+    *modes = GameMode::ALL
+        .into_iter()
+        .filter(|&m| if m == mode { on } else { modes.contains(&m) })
+        .collect();
+}
+
+fn modes_text(modes: &[GameMode]) -> String {
+    match modes {
+        [] => "<All>".into(),
+        [a] => a.label().into(),
+        [a, b] => format!("{}, {}", a.label(), b.label()),
+        _ => format!("{} modes", modes.len()),
+    }
+}
+
 fn latency_text(ms: u32) -> String {
     if ms == 0 {
         "<All>".into()
@@ -168,7 +211,19 @@ fn add_tag(tags: &mut String, tag: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::add_tag;
+    use super::{GameMode, add_tag, modes_text, toggle_mode};
+
+    #[test]
+    fn toggle_mode_keeps_order() {
+        let mut m = Vec::new();
+        toggle_mode(&mut m, GameMode::Kz, true);
+        toggle_mode(&mut m, GameMode::Surf, true);
+        assert_eq!(m, vec![GameMode::Surf, GameMode::Kz]);
+        assert_eq!(modes_text(&m), "Surf, KZ");
+        toggle_mode(&mut m, GameMode::Surf, false);
+        assert_eq!(m, vec![GameMode::Kz]);
+        assert_eq!(modes_text(&[]), "<All>");
+    }
 
     #[test]
     fn add_tag_appends_once() {

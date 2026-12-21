@@ -4,6 +4,7 @@ use std::collections::HashSet;
 use serde::{Deserialize, Serialize};
 
 use crate::model::{Addr, QueryStatus, ServerEntry};
+use crate::modes::{GameMode, Signals};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -24,6 +25,8 @@ pub struct Filter {
     pub tags: String,
     /// `false`: every tag must be present. `true`: none of the tags may be present.
     pub tags_exclude: bool,
+    /// Detected game modes; a server matching any of them is kept. Empty = all.
+    pub game_modes: Vec<GameMode>,
 }
 
 impl Filter {
@@ -33,6 +36,12 @@ impl Filter {
         }
         if !self.map.trim().is_empty() && !contains_ci(&s.map, self.map.trim()) {
             return false;
+        }
+        if !self.game_modes.is_empty() {
+            let signals = Signals::new(&s.name, &s.map, &s.tags);
+            if !self.game_modes.iter().any(|&m| signals.is(m)) {
+                return false;
+            }
         }
         if self.hide_full && s.is_full() {
             return false;
@@ -266,6 +275,17 @@ mod tests {
         assert!(f.matches(&s));
         f.tags = String::new();
         assert!(f.matches(&s));
+    }
+
+    #[test]
+    fn game_mode_filter() {
+        let surf = ServerEntry::placeholder("1.1.1.1:1".parse().unwrap(), 1, "x", "surf_mesa");
+        let kz = ServerEntry::placeholder("1.1.1.1:2".parse().unwrap(), 2, "KZ | Global", "de_x");
+        let dm = ServerEntry::placeholder("1.1.1.1:3".parse().unwrap(), 3, "DM only", "de_dust2");
+        let mut f = Filter::default();
+        assert!(f.matches(&surf) && f.matches(&kz) && f.matches(&dm));
+        f.game_modes = vec![GameMode::Surf, GameMode::Kz];
+        assert!(f.matches(&surf) && f.matches(&kz) && !f.matches(&dm));
     }
 
     #[test]
