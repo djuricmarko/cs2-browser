@@ -194,13 +194,6 @@ a **Connect** button is always shown.
 Many CS2 servers don't answer `A2S_RULES` at all. That's normal.
 </details>
 
-## Roadmap
-
-- [x] Country flags (offline GeoIP)
-- [ ] Application icon
-- [ ] macOS build
-- [ ] Server-side filters (map, tags) to shrink the initial download
-
 ## Contributing
 
 Contributions are welcome! Please read the [contributing guide](CONTRIBUTING.md) and the
