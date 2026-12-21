@@ -6,6 +6,7 @@ mod app;
 mod connect;
 mod filters;
 mod model;
+mod modes;
 mod notify;
 mod scheduler;
 mod steam;

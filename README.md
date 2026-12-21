@@ -37,7 +37,7 @@ tribute to the classic Steam-era server browser: olive panels, dense lists, and
 
 - 🌍 **Every CS2 community server** from the Steam master list (Valve matchmaking servers are hidden, since they can't be joined by IP).
 - 📶 **Real ping** measured from your PC with the Source A2S protocol, hundreds of servers in parallel.
-- 🔎 **Filters**: map, tags, max ping, not full, has players, no bots-only, no password, VAC, hide unresponsive.
+- 🔎 **Filters**: map, game mode (detected from map, tags and server name), tags, max ping, not full, has players, no bots-only, no password, VAC, hide unresponsive.
 - ↕️ **Sortable columns** and a virtualized table that stays smooth with 10,000+ rows.
 - 👥 **Server details**: live player list (score, time played) and server rules.
 - ⭐ **Favorites and history**, kept locally.
