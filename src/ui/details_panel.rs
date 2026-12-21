@@ -40,6 +40,12 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
             ui.label("Address");
             ui.label(RichText::new(s.connect_addr().to_string()).monospace());
             ui.end_row();
+            ui.label("Country");
+            ui.label(
+                s.country
+                    .map_or("Unknown".to_owned(), |c| format!("{} ({c})", c.name())),
+            );
+            ui.end_row();
             ui.label("Map");
             ui.label(&s.map);
             ui.end_row();

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Server country** from an offline GeoIP table compiled into the executable (DB-IP IP to
+  Country Lite, CC BY 4.0). Shown in the details panel and in `--list` / `--probe` output.
+  A monthly workflow opens a pull request with fresh data.
+
 ## [0.2.0] - 2026-12-21
 
 ### Added

@@ -152,6 +152,7 @@ fn to_entry(s: ApiServer) -> Option<ServerEntry> {
         ping_ms: None,
         status: QueryStatus::Pending,
         last_seen: None,
+        country: crate::geoip::country(addr.ip()),
     })
 }
 

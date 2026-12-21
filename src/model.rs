@@ -2,6 +2,7 @@ use std::net::SocketAddr;
 use std::time::Instant;
 
 use crate::a2s::Info;
+use crate::geoip::{self, Country};
 
 /// Query address of a server (ip:query_port). Used as the unique key everywhere.
 pub type Addr = SocketAddr;
@@ -34,6 +35,8 @@ pub struct ServerEntry {
     pub ping_ms: Option<u32>,
     pub status: QueryStatus,
     pub last_seen: Option<Instant>,
+    /// From the offline GeoIP table; looked up once when the entry is created.
+    pub country: Option<Country>,
 }
 
 impl ServerEntry {
@@ -54,6 +57,7 @@ impl ServerEntry {
             ping_ms: None,
             status: QueryStatus::Pending,
             last_seen: None,
+            country: geoip::country(addr.ip()),
         }
     }
 

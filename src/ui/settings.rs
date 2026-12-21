@@ -77,6 +77,15 @@ pub fn show(app: &mut BrowserApp, ctx: &egui::Context) {
                 .small()
                 .weak(),
             );
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                let date = crate::geoip::data_date()
+                    .map(|d| format!(" ({}-{:02})", d / 100, d % 100))
+                    .unwrap_or_default();
+                ui.label(RichText::new("IP geolocation by ").small().weak());
+                ui.hyperlink_to(RichText::new("DB-IP").small(), "https://db-ip.com");
+                ui.label(RichText::new(format!(", CC BY 4.0{date}")).small().weak());
+            });
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 if ui.button("Save").clicked() {

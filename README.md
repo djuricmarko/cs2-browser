@@ -39,6 +39,7 @@ tribute to the classic Steam-era server browser: olive panels, dense lists, and
 - 📶 **Real ping** measured from your PC with the Source A2S protocol, hundreds of servers in parallel.
 - 🔎 **Filters**: map, game mode (detected from map, tags and server name), tags, max ping, not full, has players, no bots-only, no password, VAC, hide unresponsive.
 - ↕️ **Sortable columns** and a virtualized table that stays smooth with 10,000+ rows.
+- 🏳️ **Server country** from an offline GeoIP table built into the executable (no lookups over the network).
 - 👥 **Server details**: live player list (score, time played) and server rules.
 - ⭐ **Favorites and history**, kept locally.
 - 🔔 **Slot alerts**: watch a full server and get a desktop notification the moment a slot opens.
@@ -151,6 +152,7 @@ src/
 ├── watcher.rs    # Full → free slot detection with cooldown
 ├── worker.rs     # Background runtime: commands in, events out
 ├── filters.rs    # Filtering and sorting
+├── geoip/        # Offline IPv4 → country lookup (embedded DB-IP table)
 ├── storage.rs    # Portable config, favorites and history (atomic writes)
 ├── app.rs        # Application state
 └── ui/           # Classic-style theme, table, details, filters, dialogs
@@ -194,7 +196,7 @@ Many CS2 servers don't answer `A2S_RULES` at all. That's normal.
 
 ## Roadmap
 
-- [ ] Country flags (offline GeoIP)
+- [ ] Country flags in the server list (country lookup is done; see the details panel)
 - [ ] Application icon
 - [ ] macOS build
 - [ ] Server-side filters (map, tags) to shrink the initial download
@@ -208,6 +210,11 @@ Security issues should be reported privately, as described in [SECURITY.md](SECU
 ## License
 
 [MIT](LICENSE)
+
+The embedded country data is
+[IP geolocation by DB-IP](https://db-ip.com) (IP to Country Lite), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is regenerated monthly with
+`tools/geoip-gen`.
 
 ---
 

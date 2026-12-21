@@ -7,6 +7,7 @@ description = "Fast, portable CS2 community server browser with real client-side
 license = "MIT"
 repository = "https://github.com/djuricmarko/cs2-browser"
 readme = "README.md"
+exclude = ["/tools"]
 keywords = ["cs2", "counter-strike", "server-browser", "a2s", "steam"]
 categories = ["games", "gui"]
 
