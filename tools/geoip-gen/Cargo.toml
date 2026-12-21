@@ -1,0 +1,8 @@
+[package]
+name = "geoip-gen"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Builds assets/geoip/country-v4.bin from the DB-IP IP to Country Lite CSV"
+
+[dependencies]

@@ -3,6 +3,7 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
+use crate::geoip::Country;
 use crate::model::{Addr, QueryStatus, ServerEntry};
 use crate::modes::{GameMode, Signals};
 
@@ -27,6 +28,8 @@ pub struct Filter {
     pub tags_exclude: bool,
     /// Detected game modes; a server matching any of them is kept. Empty = all.
     pub game_modes: Vec<GameMode>,
+    /// Server countries to keep. Empty = all.
+    pub countries: Vec<Country>,
 }
 
 impl Filter {
@@ -42,6 +45,9 @@ impl Filter {
             if !self.game_modes.iter().any(|&m| signals.is(m)) {
                 return false;
             }
+        }
+        if !self.countries.is_empty() && !s.country.is_some_and(|c| self.countries.contains(&c)) {
+            return false;
         }
         if self.hide_full && s.is_full() {
             return false;
@@ -102,6 +108,7 @@ pub enum SortColumn {
     #[default]
     Players,
     Ping,
+    Country,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -129,7 +136,7 @@ impl SortState {
             self.column = column;
             self.ascending = matches!(
                 column,
-                SortColumn::Name | SortColumn::Map | SortColumn::Ping
+                SortColumn::Name | SortColumn::Map | SortColumn::Ping | SortColumn::Country
             );
         }
     }
@@ -169,6 +176,15 @@ pub fn apply(
                 // Unknown ping always goes last, whatever the direction.
                 return match (a.ping_ms, b.ping_ms) {
                     (Some(x), Some(y)) => directed(x.cmp(&y), sort.ascending),
+                    (Some(_), None) => Ordering::Less,
+                    (None, Some(_)) => Ordering::Greater,
+                    (None, None) => Ordering::Equal,
+                };
+            }
+            SortColumn::Country => {
+                // Unknown country always goes last, like unknown ping.
+                return match (a.country, b.country) {
+                    (Some(x), Some(y)) => directed(x.name().cmp(y.name()), sort.ascending),
                     (Some(_), None) => Ordering::Less,
                     (None, Some(_)) => Ordering::Greater,
                     (None, None) => Ordering::Equal,
@@ -304,6 +320,43 @@ mod tests {
         assert_eq!(apply(&servers, &f, sort, Scope::All), vec![0, 2, 1]);
         sort.click(SortColumn::Name);
         assert_eq!(apply(&servers, &f, sort, Scope::All), vec![1, 0, 2]);
+    }
+
+    fn with_country(mut s: ServerEntry, code: Option<&str>) -> ServerEntry {
+        s.country = code.and_then(Country::from_code);
+        s
+    }
+
+    #[test]
+    fn country_filter_and_sort() {
+        let servers = vec![
+            with_country(srv(1, "se", 1, 0, Some(5)), Some("SE")),
+            with_country(srv(2, "none", 1, 0, Some(5)), None),
+            with_country(srv(3, "de", 1, 0, Some(5)), Some("DE")),
+        ];
+        let mut f = Filter::default();
+        let mut sort = SortState::default();
+        sort.click(SortColumn::Country); // by name asc: Germany, Sweden, unknown last
+        assert_eq!(apply(&servers, &f, sort, Scope::All), vec![2, 0, 1]);
+        sort.click(SortColumn::Country); // desc, unknown still last
+        assert_eq!(apply(&servers, &f, sort, Scope::All), vec![0, 2, 1]);
+
+        f.countries = vec![Country::from_code("SE").unwrap()];
+        assert_eq!(apply(&servers, &f, sort, Scope::All), vec![0]);
+    }
+
+    #[test]
+    fn countries_filter_from_old_config() {
+        let f: Filter = toml::from_str("map = \"de_\"").unwrap();
+        assert!(f.countries.is_empty());
+        let f: Filter = toml::from_str("countries = [\"DE\", \"se\"]").unwrap();
+        assert_eq!(
+            f.countries,
+            vec![
+                Country::from_code("DE").unwrap(),
+                Country::from_code("SE").unwrap()
+            ]
+        );
     }
 
     #[test]

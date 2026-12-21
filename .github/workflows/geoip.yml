@@ -1,0 +1,48 @@
+name: GeoIP update
+
+# DB-IP publishes a new "IP to Country Lite" release at the start of each month.
+on:
+  schedule:
+    - cron: "17 4 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Download and convert
+        id: gen
+        run: |
+          month="$(date -u +%Y-%m)"
+          curl -fsSL -o dbip.csv.gz "https://download.db-ip.com/free/dbip-country-lite-${month}.csv.gz"
+          cargo build --release --locked --manifest-path tools/geoip-gen/Cargo.toml
+          zcat dbip.csv.gz | tools/geoip-gen/target/release/geoip-gen "${month/-/}" assets/geoip/country-v4.bin
+          rm dbip.csv.gz
+          echo "month=${month}" >> "$GITHUB_OUTPUT"
+      - name: Test
+        run: cargo test --locked geoip
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MONTH: ${{ steps.gen.outputs.month }}
+        run: |
+          if git diff --quiet -- assets/geoip; then
+            echo "Database unchanged."
+            exit 0
+          fi
+          branch="chore/geoip-${MONTH}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add assets/geoip/country-v4.bin
+          git commit -m "chore(geoip): update country database ${MONTH}"
+          git push --force origin "$branch"
+          gh pr view "$branch" >/dev/null 2>&1 || gh pr create \
+            --title "chore(geoip): update country database ${MONTH}" \
+            --body "Monthly refresh of the embedded DB-IP IP to Country Lite data (CC BY 4.0)."

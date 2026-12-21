@@ -1,0 +1,9 @@
+[package]
+name = "flags-gen"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Builds assets/flags/atlas.png from the flag-icons 4x3 SVGs"
+
+[dependencies]
+resvg = "0.51.0"

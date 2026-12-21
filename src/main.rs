@@ -5,6 +5,7 @@ mod a2s;
 mod app;
 mod connect;
 mod filters;
+mod geoip;
 mod model;
 mod modes;
 mod notify;
@@ -73,6 +74,11 @@ async fn probe(target: &str) -> anyhow::Result<()> {
         "{} | {} | {}/{} (+{} bots) | {} ms",
         info.name, info.map, info.players, info.max_players, info.bots, ping
     );
+    let country = geoip::country(addr.ip());
+    println!(
+        "country: {}",
+        country.map_or("unknown".to_owned(), |c| format!("{} ({c})", c.name()))
+    );
     println!(
         "password: {}, VAC: {}, version: {}, game port: {:?}, tags: {}",
         info.password,
@@ -110,8 +116,9 @@ async fn list() -> anyhow::Result<()> {
     println!("{} servers", list.len());
     for s in list.iter().take(20) {
         println!(
-            "{:<22} {:<40.40} {:<16} {:>2}/{:<2} {}",
+            "{:<22} {:<2} {:<40.40} {:<16} {:>2}/{:<2} {}",
             s.addr,
+            s.country.as_ref().map_or("--", |c| c.code()),
             s.name,
             s.map,
             s.humans(),

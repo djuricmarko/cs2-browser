@@ -219,6 +219,10 @@ fn describe(f: &Filter) -> Vec<String> {
         let names: Vec<&str> = f.game_modes.iter().map(|m| m.label()).collect();
         out.push(format!("mode {}", names.join("/")));
     }
+    if !f.countries.is_empty() {
+        let codes: Vec<&str> = f.countries.iter().map(|c| c.code()).collect();
+        out.push(format!("country {}", codes.join("/")));
+    }
     if f.max_ping > 0 {
         out.push(format!("latency < {}", f.max_ping));
     }

@@ -794,6 +794,7 @@ dependencies = [
  "egui",
  "egui_extras",
  "futures",
+ "image",
  "notify-rust",
  "open",
  "reqwest",

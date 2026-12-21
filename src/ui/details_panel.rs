@@ -40,6 +40,23 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
             ui.label("Address");
             ui.label(RichText::new(s.connect_addr().to_string()).monospace());
             ui.end_row();
+            ui.label("Country");
+            match s.country {
+                Some(c) => {
+                    ui.horizontal(|ui| {
+                        if let Some(flags) = &app.flags {
+                            let (rect, _) =
+                                ui.allocate_exact_size(super::flags::SIZE, egui::Sense::hover());
+                            flags.paint(ui.painter(), rect.center(), c);
+                        }
+                        ui.label(format!("{} ({c})", c.name()));
+                    });
+                }
+                None => {
+                    ui.label(RichText::new("Unknown").weak());
+                }
+            }
+            ui.end_row();
             ui.label("Map");
             ui.label(&s.map);
             ui.end_row();
