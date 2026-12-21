@@ -7,14 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Added
 
 - **Server country** from an offline GeoIP table compiled into the executable (DB-IP IP to
   Country Lite, CC BY 4.0). Shown in the details panel and in `--list` / `--probe` output.
-  A monthly workflow opens a pull request with fresh data.
+  A monthly workflow opens a pull request with fresh data. ([#10])
 - **Country flags** in a new server list column (hover for the country name, click the globe
   header to sort by country), in the details panel, and a **Country** multi-select in
-  *Change filters* listing the countries in the current list with server counts.
+  *Change filters* listing the countries in the current list with server counts. ([#10])
 
 ## [0.2.0] - 2026-12-21
 
@@ -52,9 +54,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release: a fast, portable CS2 community server browser with real client-side ping.
 
-[Unreleased]: https://github.com/djuricmarko/cs2-browser/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/djuricmarko/cs2-browser/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/djuricmarko/cs2-browser/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/djuricmarko/cs2-browser/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/djuricmarko/cs2-browser/releases/tag/v0.1.0
 [#6]: https://github.com/djuricmarko/cs2-browser/pull/6
 [#7]: https://github.com/djuricmarko/cs2-browser/pull/7
 [#8]: https://github.com/djuricmarko/cs2-browser/pull/8
+[#10]: https://github.com/djuricmarko/cs2-browser/pull/10
