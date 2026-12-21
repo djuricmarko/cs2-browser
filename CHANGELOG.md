@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Server country** from an offline GeoIP table compiled into the executable (DB-IP IP to
   Country Lite, CC BY 4.0). Shown in the details panel and in `--list` / `--probe` output.
   A monthly workflow opens a pull request with fresh data.
+- **Country flags** in a new server list column (hover for the country name, click the globe
+  header to sort by country), in the details panel, and a **Country** multi-select in
+  *Change filters* listing the countries in the current list with server counts.
 
 ## [0.2.0] - 2026-12-21
 

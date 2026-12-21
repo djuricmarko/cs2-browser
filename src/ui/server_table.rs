@@ -22,6 +22,7 @@ const SMALL_SIZE: f32 = 11.0;
 /// Left padding inside text cells (columns have no gap between them).
 const PAD: f32 = 4.0;
 const ICON_COL: f32 = 18.0;
+const FLAG_COL: f32 = 22.0;
 const FULL_COLOR: Color32 = Color32::from_rgb(0xD0, 0x80, 0x60);
 const SHIELD_FILL: Color32 = Color32::from_rgb(0x5E, 0x74, 0x4A);
 
@@ -51,6 +52,7 @@ pub fn show(app: &mut BrowserApp, ui: &mut Ui) {
                 .column(Column::exact(ICON_COL)) // favorite
                 .column(Column::exact(ICON_COL)) // password
                 .column(Column::exact(ICON_COL)) // VAC
+                .column(Column::exact(FLAG_COL)) // country
                 .column(
                     Column::remainder()
                         .at_least(200.0)
@@ -82,6 +84,16 @@ pub fn show(app: &mut BrowserApp, ui: &mut Ui) {
                         header_icon(ui, "VAC secured", |p, c| {
                             icons::shield(p, c, SHIELD_FILL, theme::TEXT)
                         });
+                    });
+                    h.col(|ui| {
+                        let state = (sort.column == SortColumn::Country).then_some(sort.ascending);
+                        if sortable_header_icon(ui, "Country", state, |p, c| {
+                            icons::globe(p, c, theme::TEXT)
+                        })
+                        .clicked()
+                        {
+                            sort_click = Some(SortColumn::Country);
+                        }
                     });
                     for (title, col) in [
                         ("Servers", SortColumn::Name),
@@ -129,6 +141,16 @@ pub fn show(app: &mut BrowserApp, ui: &mut Ui) {
                             if s.vac {
                                 let c = ui.max_rect().center();
                                 icons::shield(ui.painter(), c, SHIELD_FILL, theme::TEXT_DIM);
+                            }
+                        });
+                        row.col(|ui| {
+                            if let (Some(country), Some(flags)) = (s.country, &app.flags) {
+                                let rect = ui.max_rect();
+                                flags.paint(ui.painter(), rect.center(), country);
+                                let hover =
+                                    egui::Rect::from_center_size(rect.center(), super::flags::SIZE);
+                                ui.interact(hover, ui.id().with(addr), Sense::hover())
+                                    .on_hover_text(format!("{} ({country})", country.name()));
                             }
                         });
                         row.col(|ui| {
@@ -286,6 +308,32 @@ fn header_icon(ui: &mut Ui, hint: &str, paint: impl FnOnce(&egui::Painter, egui:
     header_background(ui, rect, false);
     paint(ui.painter(), rect.center());
     resp.on_hover_text(hint);
+}
+
+/// Icon header that sorts its column on click; shows the sort arrow when active.
+fn sortable_header_icon(
+    ui: &mut Ui,
+    hint: &str,
+    sorted: Option<bool>,
+    paint: impl FnOnce(&egui::Painter, egui::Pos2),
+) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(ui.available_size(), Sense::click());
+    header_background(ui, rect, resp.hovered());
+    let center = match sorted {
+        // Little room in an icon column: nudge the icon left of the arrow.
+        Some(ascending) => {
+            icons::sort_arrow(
+                ui.painter(),
+                rect.right_center() - vec2(4.0, 0.0),
+                ascending,
+                theme::TEXT,
+            );
+            rect.center() - vec2(3.0, 0.0)
+        }
+        None => rect.center(),
+    };
+    paint(ui.painter(), center);
+    resp.on_hover_text(format!("{hint} (click to sort)"))
 }
 
 fn header_background(ui: &Ui, rect: egui::Rect, hovered: bool) {

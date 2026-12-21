@@ -87,6 +87,8 @@ pub struct BrowserApp {
     pending_copy: Option<String>,
     /// Filter area under the list ("Change filters").
     pub show_filters: bool,
+    /// Flag atlas; `None` if it failed to load.
+    pub flags: Option<ui::flags::Flags>,
 }
 
 impl BrowserApp {
@@ -129,6 +131,7 @@ impl BrowserApp {
             visible_changed: None,
             pending_copy: None,
             show_filters: false,
+            flags: ui::flags::Flags::load(&cc.egui_ctx),
         };
         app.add_placeholders();
         app.sync_watchlist();

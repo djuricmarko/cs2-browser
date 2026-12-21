@@ -1,5 +1,6 @@
 pub mod details_panel;
 pub mod filters_panel;
+pub mod flags;
 pub mod fonts;
 pub mod icons;
 pub mod onboarding;

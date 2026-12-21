@@ -5,6 +5,7 @@ use super::theme;
 use super::toolbar::right_aligned_label;
 use crate::app::{BrowserApp, Tab};
 use crate::filters::Filter;
+use crate::geoip::Country;
 use crate::modes::GameMode;
 
 /// Latency choices offered in the combo box (0 = no limit).
@@ -29,6 +30,7 @@ const FIELD_WIDTH: f32 = 150.0;
 
 pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
     let only_search = app.tab != Tab::All;
+    let countries = country_counts(app.servers.iter().filter_map(|s| s.country));
     let f = &mut app.config.filter;
     let before = f.clone();
 
@@ -38,7 +40,7 @@ pub fn show(app: &mut BrowserApp, ui: &mut egui::Ui) {
         ui.add_space(4.0);
         ui.separator();
         ui.add_space(2.0);
-        fields(ui, f);
+        fields(ui, f, &countries);
     });
     if only_search {
         ui.label(
@@ -84,7 +86,7 @@ fn tags_row(ui: &mut egui::Ui, f: &mut Filter) {
 }
 
 /// Map / Latency / Anti-cheat on the left, checkboxes on the right.
-fn fields(ui: &mut egui::Ui, f: &mut Filter) {
+fn fields(ui: &mut egui::Ui, f: &mut Filter, countries: &[(Country, usize)]) {
     ui.horizontal_top(|ui| {
         egui::Grid::new("filter_fields")
             .striped(false)
@@ -121,6 +123,11 @@ fn fields(ui: &mut egui::Ui, f: &mut Filter) {
                         ui.selectable_value(&mut f.vac_only, false, "<All>");
                         ui.selectable_value(&mut f.vac_only, true, "Secure");
                     });
+                ui.end_row();
+
+                right_aligned_label(ui, "Country", LABEL_WIDTH)
+                    .on_hover_text("From an offline GeoIP table: hosting providers may be off.");
+                country_combo(ui, f, countries);
                 ui.end_row();
             });
 
@@ -168,6 +175,61 @@ fn game_mode_combo(ui: &mut egui::Ui, f: &mut Filter) {
                 }
             }
         });
+}
+
+/// Multi-select of the countries present in the list, with server counts.
+fn country_combo(ui: &mut egui::Ui, f: &mut Filter, countries: &[(Country, usize)]) {
+    egui::ComboBox::from_id_salt("country")
+        .width(FIELD_WIDTH)
+        .height(320.0)
+        .selected_text(countries_text(&f.countries))
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+        .show_ui(ui, |ui| {
+            if ui
+                .selectable_label(f.countries.is_empty(), "<All>")
+                .clicked()
+            {
+                f.countries.clear();
+            }
+            // Selected countries stay listed even when no server is in them right now.
+            let missing = f
+                .countries
+                .iter()
+                .filter(|c| !countries.iter().any(|(k, _)| k == *c))
+                .map(|&c| (c, 0));
+            let mut rows: Vec<(Country, usize)> =
+                countries.iter().copied().chain(missing).collect();
+            rows.sort_by(|a, b| a.0.name().cmp(b.0.name()));
+            for (country, count) in rows {
+                let mut on = f.countries.contains(&country);
+                let label = format!("{} ({count})", country.name());
+                if ui.checkbox(&mut on, label).changed() {
+                    if on {
+                        f.countries.push(country);
+                        f.countries.sort();
+                    } else {
+                        f.countries.retain(|&c| c != country);
+                    }
+                }
+            }
+        });
+}
+
+fn country_counts(countries: impl Iterator<Item = Country>) -> Vec<(Country, usize)> {
+    let mut counts = std::collections::HashMap::new();
+    for c in countries {
+        *counts.entry(c).or_insert(0) += 1;
+    }
+    counts.into_iter().collect()
+}
+
+fn countries_text(countries: &[Country]) -> String {
+    match countries {
+        [] => "<All>".into(),
+        [a] => a.name().into(),
+        [a, b] => format!("{a}, {b}"),
+        _ => format!("{} countries", countries.len()),
+    }
 }
 
 /// Add or remove `mode`, keeping the list in `GameMode::ALL` order.

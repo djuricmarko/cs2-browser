@@ -50,6 +50,22 @@ pub fn shield(painter: &Painter, center: Pos2, fill: Color32, stroke: Color32) {
     ));
 }
 
+/// Globe: server country.
+pub fn globe(painter: &Painter, center: Pos2, color: Color32) {
+    let r = 5.0;
+    let stroke = Stroke::new(1.0, color);
+    painter.circle_stroke(center, r, stroke);
+    // Meridian (narrow ellipse) and equator.
+    let meridian: Vec<Pos2> = (0..=16)
+        .map(|i| {
+            let a = std::f32::consts::TAU * i as f32 / 16.0;
+            pos2(center.x + r * 0.45 * a.cos(), center.y + r * a.sin())
+        })
+        .collect();
+    painter.add(Shape::line(meridian, stroke));
+    painter.line_segment([center + vec2(-r, 0.0), center + vec2(r, 0.0)], stroke);
+}
+
 /// Small filled triangle used as the sort indicator in column headers.
 pub fn sort_arrow(painter: &Painter, center: Pos2, ascending: bool, color: Color32) {
     let (w, h) = (3.5, 2.5);

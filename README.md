@@ -37,9 +37,9 @@ tribute to the classic Steam-era server browser: olive panels, dense lists, and
 
 - 🌍 **Every CS2 community server** from the Steam master list (Valve matchmaking servers are hidden, since they can't be joined by IP).
 - 📶 **Real ping** measured from your PC with the Source A2S protocol, hundreds of servers in parallel.
-- 🔎 **Filters**: map, game mode (detected from map, tags and server name), tags, max ping, not full, has players, no bots-only, no password, VAC, hide unresponsive.
+- 🔎 **Filters**: map, game mode (detected from map, tags and server name), country, tags, max ping, not full, has players, no bots-only, no password, VAC, hide unresponsive.
 - ↕️ **Sortable columns** and a virtualized table that stays smooth with 10,000+ rows.
-- 🏳️ **Server country** from an offline GeoIP table built into the executable (no lookups over the network).
+- 🏳️ **Country flags** from an offline GeoIP table built into the executable (no lookups over the network), with a sortable column and a country filter.
 - 👥 **Server details**: live player list (score, time played) and server rules.
 - ⭐ **Favorites and history**, kept locally.
 - 🔔 **Slot alerts**: watch a full server and get a desktop notification the moment a slot opens.
@@ -196,7 +196,7 @@ Many CS2 servers don't answer `A2S_RULES` at all. That's normal.
 
 ## Roadmap
 
-- [ ] Country flags in the server list (country lookup is done; see the details panel)
+- [x] Country flags (offline GeoIP)
 - [ ] Application icon
 - [ ] macOS build
 - [ ] Server-side filters (map, tags) to shrink the initial download
@@ -214,7 +214,8 @@ Security issues should be reported privately, as described in [SECURITY.md](SECU
 The embedded country data is
 [IP geolocation by DB-IP](https://db-ip.com) (IP to Country Lite), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is regenerated monthly with
-`tools/geoip-gen`.
+`tools/geoip-gen`. Flag images come from [flag-icons](https://github.com/lipis/flag-icons)
+(MIT), rasterized with `tools/flags-gen`.
 
 ---
 
